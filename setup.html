@@ -11,7 +11,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=2">
-  <script src="https://unpkg.com/leaflet-geosearch@3.11.1/dist/geosearch.umd.js"></script>
   <script src="/image-protection.js" defer></script>
   <script src="/theme.js" defer></script>
   <script type="module" src="/setup.js"></script>
@@ -112,16 +111,6 @@
         <form id="create-org-form" class="admin-form">
           <label for="new-org-name">Organization or location name</label>
           <input id="new-org-name" type="text" minlength="2" maxlength="100" required>
-          <label for="create-place-search">Select organization location</label>
-          <div class="place-search">
-            <div class="place-search-input-row">
-              <input id="create-place-search" type="search" placeholder="Search places" autocomplete="off" aria-autocomplete="list" aria-controls="create-place-results" aria-expanded="false">
-              <button class="button button-secondary" id="create-place-search-button" type="button">Search</button>
-            </div>
-            <div id="create-place-results" class="place-search-results" role="listbox" aria-label="Place search results" hidden></div>
-          </div>
-          <small>Search and choose a result to fill in the organization name and location. Search data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</small>
-          <input id="new-org-address" type="hidden">
           <label for="new-org-type">Organization type</label>
           <select id="new-org-type" required>
             <option value="residential">Residential community</option>
@@ -156,15 +145,6 @@
           <p>Your verified email domain is used to associate this admin account with the organization.</p>
           <label for="organization-address">Organization address</label>
           <input id="organization-address" type="text" maxlength="250" autocomplete="street-address">
-          <label for="edit-place-search">Select organization location</label>
-          <div class="place-search">
-            <div class="place-search-input-row">
-              <input id="edit-place-search" type="search" placeholder="Search places" autocomplete="off" aria-autocomplete="list" aria-controls="edit-place-results" aria-expanded="false">
-              <button class="button button-secondary" id="edit-place-search-button" type="button">Search</button>
-            </div>
-            <div id="edit-place-results" class="place-search-results" role="listbox" aria-label="Place search results" hidden></div>
-          </div>
-          <small>Search data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</small>
           <label for="organization-website">Organization website (HTTPS)</label>
           <input id="organization-website" type="url" maxlength="500" placeholder="https://example.org">
           <small>These details are self-reported. IGotU does not manually verify organizations.</small>

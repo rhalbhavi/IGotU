@@ -446,16 +446,6 @@ footer strong { color: var(--brand); }
 :root[data-theme="dark"] .success-circle .success-icon { color: #4ade80; }
 @keyframes checkPop { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .admin-panel { padding: 22px; margin: 16px 0; border: 1px solid var(--divider); border-radius: 18px; background: var(--surface); }
-.place-search { position: relative; z-index: 2; }
-.place-search-input-row { display: flex; gap: 8px; }
-.place-search-input-row input { min-width: 0; flex: 1; }
-.place-search-input-row .button { flex: 0 0 auto; }
-.place-search-results { position: absolute; top: calc(100% + 4px); right: 0; left: 0; z-index: 5; max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); box-shadow: var(--shadow); }
-.place-search-option { display: block; width: 100%; padding: 11px 13px; border: 0; color: var(--ink); background: transparent; text-align: left; cursor: pointer; }
-.place-search-option + .place-search-option { border-top: 1px solid var(--divider); }
-.place-search-option:hover, .place-search-option:focus-visible { background: var(--brand-soft); }
-.place-search-message { padding: 11px 13px; margin: 0; color: var(--muted); }
-.place-search[hidden], .place-search-results[hidden] { display: none; }
 .google-sign-in-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; }
 .admin-panel h2 { margin-bottom: 7px; font-size: calc(1.25rem + 2px); }
 .admin-panel > p, .admin-form p { color: var(--muted); font-size: 18px; line-height: 1.5; }

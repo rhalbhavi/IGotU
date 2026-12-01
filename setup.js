@@ -39,9 +39,6 @@ let selectedOrganization;
 let slugManuallyEdited = false;
 let workspaceIdToken = sessionStorage.getItem("igotu-workspace-id-token") || localStorage.getItem("igotu-workspace-id-token") || "";
 let workspaceDomain = "";
-const placeSearches = new Set();
-let nominatimQueue = Promise.resolve();
-let lastNominatimRequestAt = 0;
 const emailForSignInStorageKey = "igotu-email-for-sign-in";
 const pendingVerificationStorageKey = "igotu-pending-verification";
 let verificationPollTimer = null;
@@ -255,12 +252,6 @@ window.addEventListener("storage", (event) => {
     }
   }
 });
-
-const osmPlaceProvider = window.GeoSearch
-  ? new window.GeoSearch.OpenStreetMapProvider({
-      params: { limit: 8, "accept-language": document.documentElement.lang || "en" }
-    })
-  : null;
 
 if (window.location.hostname === "127.0.0.1") {
   const localUrl = new URL(window.location.href);
@@ -660,27 +651,12 @@ async function connectSignedInUser(user, options = {}) {
     if (verifyAccountPanel) verifyAccountPanel.hidden = true;
     if (verifiedSuccessPanel) verifiedSuccessPanel.hidden = true;
   }
-  initializePlaceSearch("create-place", (place) => {
-    document.querySelector("#new-org-address").value = place.address;
-    const nameInput = document.querySelector("#new-org-name");
-    if (!nameInput.value.trim()) {
-      nameInput.value = place.name;
-      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-  });
-  initializePlaceSearch("edit-place", (place) => {
-    document.querySelector("#organization-address").value = place.address;
-  });
   document.querySelector("#account-email").textContent = user.email || "";
   const refreshButton = document.querySelector("#refresh-google-session");
   refreshButton.textContent = user.providerData.some((provider) => provider.providerId === "password")
     ? "Sign in with Google"
     : "Refresh Google session";
   await loadOrganizations();
-  const isGoogle = user.providerData.some((provider) => provider.providerId === "google.com") || Boolean(workspaceIdToken);
-  setStatus(isGoogle
-    ? `Signed in with the ${workspaceDomain} Google Workspace domain.`
-    : "Signed in with your organization's verified email.");
 }
 
 document.querySelector("#sign-out").addEventListener("click", () => {
@@ -697,7 +673,28 @@ document.querySelector("#new-org-name").addEventListener("input", (event) => {
   document.querySelector("#new-org-slug").value = slugify(event.currentTarget.value);
 });
 document.querySelector("#new-org-slug").addEventListener("input", () => {
+  const slugInput = document.querySelector("#new-org-slug");
+  const selectionStart = slugInput.selectionStart;
+  const selectionEnd = slugInput.selectionEnd;
+  const sanitizedValue = slugInput.value.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+  if (sanitizedValue !== slugInput.value) {
+    slugInput.value = sanitizedValue;
+    slugInput.setSelectionRange(
+      slugInput.value.slice(0, selectionStart).length,
+      slugInput.value.slice(0, selectionEnd).length
+    );
+  }
   slugManuallyEdited = true;
+});
+document.querySelector("#new-org-slug").addEventListener("keydown", (event) => {
+  if (
+    !event.ctrlKey &&
+    !event.metaKey &&
+    event.key.length === 1 &&
+    !/^[a-zA-Z0-9-]$/.test(event.key)
+  ) {
+    event.preventDefault();
+  }
 });
 
 createOrganizationForm.addEventListener("submit", async (event) => {
@@ -706,7 +703,7 @@ createOrganizationForm.addEventListener("submit", async (event) => {
     name: document.querySelector("#new-org-name").value.trim(),
     slug: document.querySelector("#new-org-slug").value.trim(),
     type: document.querySelector("#new-org-type").value,
-    address: document.querySelector("#new-org-address").value.trim(),
+    address: "",
     contacts: emptyContacts()
   };
   try {
@@ -1176,102 +1173,6 @@ function setStatus(message, kind = "success") {
   target.textContent = message;
   authStatus.classList.toggle("is-error", target === authStatus && kind === "error");
   other.textContent = "";
-}
-
-function initializePlaceSearch(prefix, onPlaceSelected) {
-  if (placeSearches.has(prefix)) return;
-  const input = document.getElementById(`${prefix}-search`);
-  const button = document.getElementById(`${prefix}-search-button`);
-  const results = document.getElementById(`${prefix}-results`);
-  if (!input || !button || !results) return;
-  let searchSequence = 0;
-
-  async function searchPlaces() {
-    const currentSequence = ++searchSequence;
-    const query = input.value.trim();
-    if (!query) {
-      showPlaceMessage(results, input, "Enter a place name to search.");
-      return;
-    }
-    if (!osmPlaceProvider) {
-      showPlaceMessage(results, input, "Place search is unavailable. Enter the address manually.");
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Searching…";
-    showPlaceMessage(results, input, "Searching places…");
-    try {
-      const request = nominatimQueue.then(async () => {
-        const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequestAt));
-        if (wait) await new Promise((resolve) => window.setTimeout(resolve, wait));
-        lastNominatimRequestAt = Date.now();
-        return osmPlaceProvider.search({ query });
-      });
-      nominatimQueue = request.catch(() => {});
-      const locations = await request;
-      if (currentSequence !== searchSequence) return;
-      results.replaceChildren();
-      if (!locations.length) {
-        showPlaceMessage(results, input, "No locations found. Try a more specific search.");
-        return;
-      }
-      for (const location of locations) {
-        const option = document.createElement("button");
-        option.type = "button";
-        option.className = "place-search-option";
-        option.setAttribute("role", "option");
-        option.textContent = location.label;
-        option.addEventListener("click", () => {
-          const address = (location.label || "").trim();
-          if (!address) return;
-          onPlaceSelected({
-            name: location.raw?.name || address.split(",")[0],
-            address
-          });
-          results.hidden = true;
-          input.setAttribute("aria-expanded", "false");
-        });
-        results.append(option);
-      }
-      results.hidden = false;
-      input.setAttribute("aria-expanded", "true");
-    } catch {
-      if (currentSequence === searchSequence) {
-        showPlaceMessage(results, input, "Place search failed. You can enter the address manually.");
-      }
-    } finally {
-      if (currentSequence === searchSequence) {
-        button.disabled = false;
-        button.textContent = "Search";
-      }
-    }
-  }
-
-  button.addEventListener("click", searchPlaces);
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      searchPlaces();
-    }
-  });
-  input.addEventListener("input", () => {
-    searchSequence += 1;
-    button.disabled = false;
-    button.textContent = "Search";
-    results.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-  });
-  placeSearches.add(prefix);
-}
-
-function showPlaceMessage(results, input, message) {
-  const item = document.createElement("p");
-  item.className = "place-search-message";
-  item.textContent = message;
-  results.replaceChildren(item);
-  results.hidden = false;
-  input.setAttribute("aria-expanded", "true");
 }
 
 function initializePhoneInputs() {
