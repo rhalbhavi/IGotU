@@ -62,8 +62,7 @@ a { color: inherit; }
   object-fit: contain;
 }
 
-.brand a,
-.about-brand a {
+.brand a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -144,8 +143,11 @@ h3 { color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, BlinkM
   pointer-events: none;
 }
 
+.support-login { grid-column: 3; grid-row: 1; justify-self: end; }
+
 @media (max-width: 859px) {
   .support-header {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -153,6 +155,8 @@ h3 { color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, BlinkM
     margin-bottom: 22px;
     padding-bottom: 16px;
   }
+
+  .support-login { position: absolute; top: 0; right: 0; }
 
   .support-header .brand {
     align-self: flex-start;
@@ -183,10 +187,7 @@ h3 { color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, BlinkM
 .about-content p, .about-content li { color: var(--muted); }
 .about-content section { padding: 19px 0; border-bottom: 1px solid var(--divider); }
 .about-content section:last-of-type { border-bottom: 0; }
-.about-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 36px; }
-.about-brand img { width: 58px; height: 58px; object-fit: contain; }
-.about-brand h1 { font-size: calc(2rem + 2px); }
-.about-brand p { margin: 5px 0 0; color: var(--muted); font-weight: 800; }
+.brand .home-login { margin-left: auto; }
 .about-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 25px 0; }
 .about-actions .button { min-width: 190px; }
 
@@ -233,6 +234,8 @@ h3 { color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, BlinkM
 .button-emergency:hover { background: #8d2929; }
 .button-primary { color: white; background: var(--brand); }
 .button-primary:hover { background: var(--brand-dark); }
+.button-setup { color: white; background: #1a73e8; }
+.button-setup:hover { background: #1765cc; }
 .button-secondary { color: var(--brand); border-color: #c9ddd5; background: #f7fbf9; }
 .button-full { width: 100%; }
 .small-note { margin: 10px 0 0; color: #7b6664; font-size: calc(.72rem + 2px); line-height: 1.45; }
@@ -401,6 +404,7 @@ footer strong { color: var(--brand); }
 .admin-page-heading h2 { margin: 8px 0 10px; font-size: clamp(calc(1.55rem + 2px), calc(6vw + 2px), calc(2rem + 2px)); line-height: 1.15; letter-spacing: -.045em; }
 .admin-page-heading p { padding-top: 3px; color: var(--ink); }
 .admin-status { padding: 12px 15px; border: 1px solid var(--divider); border-radius: 12px; color: var(--muted); background: var(--brand-soft); font-size: 18px; }
+.login-page #dashboard { display: none !important; }
 .admin-status:empty { display: none; }
 #auth-status { margin-top: 10px; font-size: 18px; }
 #auth-status.is-error { border-color: #f0d3d0; color: var(--danger); background: var(--danger-bg); }

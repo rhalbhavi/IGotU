@@ -7,19 +7,33 @@ const organizationStatus = document.querySelector("#organization-status");
 
 if (organizationSlug && organizationSection && organizationName && organizationStatus) {
   loadOrganizationPage(organizationSlug);
+  window.addEventListener("focus", () => loadOrganizationPage(organizationSlug));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") loadOrganizationPage(organizationSlug);
+  });
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") loadOrganizationPage(organizationSlug);
+  }, 15000);
 }
 
+let organizationLoadInProgress = false;
 async function loadOrganizationPage(slug) {
+  if (organizationLoadInProgress) return;
+  organizationLoadInProgress = true;
   try {
-    const response = await fetch(`/api/organizations/${encodeURIComponent(slug)}`);
+    const response = await fetch(`/api/organizations/${encodeURIComponent(slug)}`, { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) {
       throw new Error(result.error || "This support page could not be loaded.");
     }
     renderOrganization(result.organization);
   } catch (error) {
+    organizationSection.hidden = true;
+    organizationName.hidden = true;
     organizationStatus.textContent = error.message;
     organizationStatus.hidden = false;
+  } finally {
+    organizationLoadInProgress = false;
   }
 }
 
@@ -36,6 +50,8 @@ function renderOrganization(organization) {
 
   organizationName.textContent = organization.name;
   organizationName.hidden = false;
+  organizationStatus.textContent = "";
+  organizationStatus.hidden = true;
   supportHeading.textContent = heading;
   supportDescription.textContent = description;
   renderContact("security", organization.contacts.security);
@@ -47,7 +63,12 @@ function renderOrganization(organization) {
 
 function renderContact(key, contact) {
   const card = document.querySelector(`#${key}-contact`);
-  if (!card || !contact?.phone) return;
+  if (!card) return;
+  if (!contact?.phone) {
+    card.hidden = true;
+    card.removeAttribute("href");
+    return;
+  }
   const phone = contact.phone.replace(/[^\d+]/g, "");
   card.href = `tel:${phone}`;
   document.querySelector(`#${key}-name`).textContent = contact.label;

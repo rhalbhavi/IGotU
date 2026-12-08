@@ -40,6 +40,11 @@
   status = 200
 
 [[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+
+[[redirects]]
   from = "/setup"
   to = "/setup.html"
   status = 200

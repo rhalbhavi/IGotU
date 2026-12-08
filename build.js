@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 const publicFiles = [
   "index.html",
   "residential.html",
+  "login.html",
   "setup.html",
   "styles.css",
   "script.js",

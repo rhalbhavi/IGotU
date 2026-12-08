@@ -39,7 +39,8 @@ The public page URL uses a path, for example `https://igotu-web.vercel.app/suppo
 
 - `/` — default support page/template.
 - `/support/:slug` — the published page for one organization/location.
-- `/setup` — Google Workspace sign-in and organization admin dashboard.
+- `/login` — organization email or Google Workspace sign-in.
+- `/setup` — organization admin dashboard and support page setup.
 - `/about` — public overview of IGotU, served from `index.html`. The root `/` remains the default support page.
 
 ## Data and access

@@ -1,13 +1,4 @@
 
-/*
-  IGotU campus sample
-
-  Before deployment:
-  1. Replace campus security and counselling numbers in the HTML.
-  2. Verify all service numbers, hours, privacy notices, and response procedures.
-  3. Test call/SMS links on both iOS and Android.
-*/
-
 const trustedDialog = document.querySelector("#trusted-dialog");
 const infoDialog = document.querySelector("#info-dialog");
 const trustedNumber = document.querySelector("#trusted-number");

@@ -7,6 +7,10 @@
       "destination": "/residential.html"
     },
     {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
       "source": "/setup",
       "destination": "/setup.html"
     },

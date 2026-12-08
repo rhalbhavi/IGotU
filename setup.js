@@ -15,6 +15,7 @@ import {
 import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 
 const status = document.querySelector("#admin-status");
+const isLoginPage = /\/login(?:\.html)?\/?$/.test(window.location.pathname);
 const authStatus = document.querySelector("#auth-status");
 const authPanel = document.querySelector("#auth-panel");
 const dashboard = document.querySelector("#dashboard");
@@ -44,9 +45,7 @@ const pendingVerificationStorageKey = "igotu-pending-verification";
 let verificationPollTimer = null;
 
 function getVerificationActionUrl() {
-  const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-  const baseUrl = isLocal ? `${window.location.origin}/setup.html` : "https://igotu-web.vercel.app/setup.html";
-  return `${baseUrl}?verified=true`;
+  return `${window.location.origin}/login.html?verified=true`;
 }
 
 function clearWorkspaceToken() {
@@ -566,6 +565,11 @@ async function signInToWorkspace() {
     startVerificationPolling();
   } catch (error) {
     const popupWasClosed = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(error.code);
+    const accountAlreadyExists = [
+      "auth/account-exists-with-different-credential",
+      "auth/email-already-in-use",
+      "auth/credential-already-in-use"
+    ].includes(error.code);
     clearWorkspaceToken();
     workspaceDomain = "";
     await signOut(auth).catch(() => {});
@@ -573,7 +577,9 @@ async function signInToWorkspace() {
       ? (window.location.hostname === "127.0.0.1"
           ? `This site (127.0.0.1) is not authorized in Firebase. Use http://localhost:${window.location.port || "5500"}${window.location.pathname} instead (authorized by default), or add 127.0.0.1 in Firebase Console under Authentication → Settings → Authorized domains.`
           : `This site (${window.location.hostname}) is not authorized for Firebase sign-in. Add this hostname in Firebase Console under Authentication → Settings → Authorized domains, then try again.`)
-      : error.message || "Google sign-in failed.";
+      : accountAlreadyExists
+        ? "This email address is already associated with an existing IGotU account. Sign in using the method you originally used for this account."
+        : error.message || "Google sign-in failed.";
     setStatus(popupWasClosed
       ? "Google sign-in cancelled. Click Continue with Google to choose an account."
       : message, "error");
@@ -629,11 +635,25 @@ async function completeEmailLinkSignIn(email) {
     isTransitioningToSuccess = false;
     await signOut(auth).catch(() => {});
     showAuthScreen();
-    setStatus(error.message || "That sign-in link is invalid or expired. Request a new one.", "error");
+    const accountAlreadyExists = [
+      "auth/account-exists-with-different-credential",
+      "auth/email-already-in-use",
+      "auth/credential-already-in-use"
+    ].includes(error.code);
+    setStatus(
+      accountAlreadyExists
+        ? "This email address is already associated with an existing IGotU account. Sign in using the method you originally used for this account."
+        : error.message || "That sign-in link is invalid or expired. Request a new one.",
+      "error"
+    );
   }
 }
 
 async function connectSignedInUser(user, options = {}) {
+  if (isLoginPage) {
+    window.location.replace("/setup.html");
+    return;
+  }
   const { deferDashboard = false } = options;
   stopVerificationPolling();
   clearPendingVerification();
@@ -716,6 +736,12 @@ createOrganizationForm.addEventListener("submit", async (event) => {
       workspaceDomain
     });
     await loadOrganizations(body.slug);
+    if (selectedOrganization?.slug === body.slug) {
+      organizationForm.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start"
+      });
+    }
     setStatus("Organization created. Add its local contacts and save or publish the page.");
     createOrganizationForm.reset();
     slugManuallyEdited = false;
