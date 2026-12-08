@@ -24,13 +24,23 @@ async function loadOrganizationPage(slug) {
     const response = await fetch(`/api/organizations/${encodeURIComponent(slug)}`, { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) {
-      throw new Error(result.error || "This support page could not be loaded.");
+      const error = new Error(result.error || "This support page could not be loaded.");
+      error.status = response.status;
+      throw error;
     }
     renderOrganization(result.organization);
   } catch (error) {
     organizationSection.hidden = true;
     organizationName.hidden = true;
-    organizationStatus.textContent = error.message;
+    if (error.status === 404) {
+      document.querySelector(".contact-categories")?.setAttribute("hidden", "");
+      const introTitle = document.querySelector("#intro-title");
+      if (introTitle) introTitle.hidden = true;
+      organizationStatus.textContent = "This support page is not available.";
+      document.title = "Support Page Unavailable — IGotU";
+    } else {
+      organizationStatus.textContent = error.message;
+    }
     organizationStatus.hidden = false;
   } finally {
     organizationLoadInProgress = false;
@@ -38,6 +48,9 @@ async function loadOrganizationPage(slug) {
 }
 
 function renderOrganization(organization) {
+  document.querySelector(".contact-categories")?.removeAttribute("hidden");
+  const introTitle = document.querySelector("#intro-title");
+  if (introTitle) introTitle.hidden = false;
   const supportHeading = document.querySelector("#local-title");
   const supportDescription = document.querySelector("#organization-support-description");
   const typeLabels = {
