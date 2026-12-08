@@ -53,6 +53,7 @@ function renderOrganization(organization) {
   if (introTitle) introTitle.hidden = false;
   const supportHeading = document.querySelector("#local-title");
   const supportDescription = document.querySelector("#organization-support-description");
+  const contactContainer = document.querySelector("#organization-contacts");
   const typeLabels = {
     residential: ["RESIDENTIAL SUPPORT", "Contact your community security or emergency services."],
     campus: ["CAMPUS SUPPORT", "Contact your campus security or support services."],
@@ -67,25 +68,77 @@ function renderOrganization(organization) {
   organizationStatus.hidden = true;
   supportHeading.textContent = heading;
   supportDescription.textContent = description;
-  renderContact("security", organization.contacts.security);
-  renderContact("medical", organization.contacts.medical);
-  renderContact("counselor", organization.contacts.counselor);
+  contactContainer.replaceChildren();
+  renderContacts("security", organization.contacts.security);
+  renderContacts("medical", organization.contacts.medical);
+  renderContacts("counselor", organization.contacts.counselor);
   organizationSection.hidden = false;
   document.title = `${organization.name} — IGotU`;
 }
 
-function renderContact(key, contact) {
-  const card = document.querySelector(`#${key}-contact`);
-  if (!card) return;
-  if (!contact?.phone) {
-    card.hidden = true;
-    card.removeAttribute("href");
-    return;
+function renderContacts(key, value) {
+  const contacts = (Array.isArray(value) ? value : value ? [value] : [])
+    .filter((contact) => contact?.phone);
+  if (contacts.length === 0) return;
+
+  const icons = { security: "security", medical: "medical_services", counselor: "support_agent" };
+  const groupLabels = {
+    security: "Security contacts",
+    medical: "Medical contacts",
+    counselor: "Counsellor contacts"
+  };
+  const card = document.createElement("div");
+  card.className = `support-card contact-bundle contact-${key}`;
+
+  const primaryContact = contacts[0];
+  const primaryPhone = primaryContact.phone.replace(/[^\d+]/g, "");
+  const primaryLink = document.createElement("a");
+  primaryLink.className = "contact-primary-link";
+  primaryLink.href = `tel:${primaryPhone}`;
+  primaryLink.setAttribute("aria-label", `Call primary ${key} contact, ${primaryContact.label || primaryContact.phone}`);
+  card.append(primaryLink);
+
+  const icon = document.createElement("span");
+  const iconType = key === "medical" ? "helpline" : key === "counselor" ? "counselling" : "security";
+  icon.className = `card-icon icon-${iconType} material-symbols-rounded`;
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = icons[key];
+
+  const copy = document.createElement("span");
+  copy.className = "card-copy contact-bundle-copy";
+  const title = document.createElement("strong");
+  title.textContent = groupLabels[key];
+  const numberList = document.createElement("span");
+  numberList.className = "contact-number-list";
+
+  for (const contact of contacts) {
+    const label = contact.label || "Support contact";
+    const row = document.createElement("span");
+    row.className = "contact-number-row";
+    const person = document.createElement("span");
+    person.className = "contact-person";
+    const name = document.createElement("strong");
+    name.textContent = label;
+    person.append(name);
+    if (contact.description) {
+      const details = document.createElement("small");
+      details.textContent = contact.description;
+      person.append(details);
+    }
+    const phone = document.createElement("a");
+    phone.className = "contact-number-link";
+    phone.href = `tel:${contact.phone.replace(/[^\d+]/g, "")}`;
+    phone.textContent = contact.phone;
+    phone.setAttribute("aria-label", `Call ${label} at ${contact.phone}`);
+    row.append(person, phone);
+    numberList.append(row);
   }
-  const phone = contact.phone.replace(/[^\d+]/g, "");
-  card.href = `tel:${phone}`;
-  document.querySelector(`#${key}-name`).textContent = contact.label;
-  document.querySelector(`#${key}-description`).textContent =
-    contact.description || `Call ${contact.label}.`;
-  card.hidden = false;
+
+  copy.append(title, numberList);
+  const arrow = document.createElement("span");
+  arrow.className = "card-arrow";
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "›";
+  card.append(icon, copy, arrow);
+  document.querySelector("#organization-contacts").append(card);
 }

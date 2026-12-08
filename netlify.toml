@@ -35,11 +35,6 @@
   status = 200
 
 [[redirects]]
-  from = "/api/organization-qr/:slug"
-  to = "/.netlify/functions/organization-qr?slug=:slug"
-  status = 200
-
-[[redirects]]
   from = "/login"
   to = "/login.html"
   status = 200

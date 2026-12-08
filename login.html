@@ -138,20 +138,17 @@
           <option value="educational">Educational institution</option>
           <option value="public">Public / community location</option>
         </select>
+        <label for="organization-address">Organization address</label>
+        <input id="organization-address" type="text" maxlength="250" autocomplete="street-address">
+        <label for="organization-website">Organization website (HTTPS)</label>
+        <input id="organization-website" type="url" maxlength="500" placeholder="https://example.org">
         <p class="slug-display">Page address: <code id="edit-org-slug"></code></p>
 
         <fieldset>
-          <legend>Organization details</legend>
-          <p>Your verified email domain is used to associate this admin account with the organization.</p>
-          <label for="organization-address">Organization address</label>
-          <input id="organization-address" type="text" maxlength="250" autocomplete="street-address">
-          <label for="organization-website">Organization website (HTTPS)</label>
-          <input id="organization-website" type="url" maxlength="500" placeholder="https://example.org">
-          <small>These details are self-reported. IGotU does not manually verify organizations.</small>
-        </fieldset>
-
-        <fieldset>
-          <legend>Security contact</legend>
+          <legend class="contact-legend">Security contact</legend>
+          <div class="contact-list" id="security-contact-list"></div>
+          <button class="button button-secondary contact-add-button" type="button" data-add-contact="security">+ Add contact</button>
+          <template id="security-contact-template">
           <label for="security-label">Display name</label>
           <input id="security-label" type="text" maxlength="60" placeholder="Community Security">
           <label for="security-phone">Phone number</label>
@@ -169,10 +166,14 @@
           </div>
           <label for="security-description">Short details (optional)</label>
           <input id="security-description" type="text" maxlength="150" placeholder="Available at the front desk">
+          </template>
         </fieldset>
 
         <fieldset>
-          <legend>Medical services</legend>
+          <legend class="contact-legend">Medical services</legend>
+          <div class="contact-list" id="medical-contact-list"></div>
+          <button class="button button-secondary contact-add-button" type="button" data-add-contact="medical">+ Add contact</button>
+          <template id="medical-contact-template">
           <label for="medical-label">Display name</label>
           <input id="medical-label" type="text" maxlength="60" placeholder="On-site Medical Services">
           <label for="medical-phone">Phone number</label>
@@ -190,10 +191,14 @@
           </div>
           <label for="medical-description">Short details (optional)</label>
           <input id="medical-description" type="text" maxlength="150" placeholder="Clinic hours or location">
+          </template>
         </fieldset>
 
         <fieldset>
-          <legend id="counselor-legend">Counsellor or student support</legend>
+          <legend id="counselor-legend" class="contact-legend">Counsellor or student support</legend>
+          <div class="contact-list" id="counselor-contact-list"></div>
+          <button class="button button-secondary contact-add-button" type="button" data-add-contact="counselor">+ Add contact</button>
+          <template id="counselor-contact-template">
           <label for="counselor-label">Display name</label>
           <input id="counselor-label" type="text" maxlength="60" placeholder="Campus Counsellor">
           <label for="counselor-phone">Phone number</label>
@@ -211,6 +216,7 @@
           </div>
           <label for="counselor-description">Short details (optional)</label>
           <input id="counselor-description" type="text" maxlength="150" placeholder="Availability or appointment details">
+          </template>
         </fieldset>
 
         <label class="publish-option">
@@ -222,11 +228,10 @@
           <button class="button button-secondary" id="publish-organization-button" type="button">Publish now</button>
           <button class="button button-secondary" id="unpublish-organization-button" type="button">Unpublish</button>
           <button class="button button-secondary" id="copy-page-link" type="button">Copy public page link</button>
-          <a class="button button-secondary" id="download-qr" href="#" hidden>Download QR code</a>
           <button class="button button-secondary button-danger" id="delete-organization-button" type="button" style="color: #dc2626; border-color: #fca5a5;">Delete page</button>
         </div>
-        <p id="page-link-preview" class="page-link-preview"></p>
-        <img id="organization-qr" class="organization-qr" alt="QR code linking to this organization's IGotU support page" hidden>
+        <p id="organization-action-status" class="admin-status" role="status" aria-live="polite"></p>
+        <p class="page-link-preview">Public page: <a id="page-link-preview" href="#" target="_blank" rel="noopener noreferrer"></a></p>
       </form>
     </section>
 

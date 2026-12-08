@@ -15,6 +15,7 @@ import {
 import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 
 const status = document.querySelector("#admin-status");
+const organizationActionStatus = document.querySelector("#organization-action-status");
 const isLoginPage = /\/login(?:\.html)?\/?$/.test(window.location.pathname);
 const authStatus = document.querySelector("#auth-status");
 const authPanel = document.querySelector("#auth-panel");
@@ -962,30 +963,12 @@ function showOrganization(organization) {
   document.querySelector("#organization-address").value = organization.address || "";
   document.querySelector("#organization-website").value = organization.website || "";
   for (const key of ["security", "medical", "counselor"]) {
-    const contact = organization.contacts?.[key] || {};
-    document.querySelector(`#${key}-label`).value = contact.label || "";
-    document.querySelector(`#${key}-description`).value = contact.description || "";
-    const countrySelect = document.querySelector(`#${key}-country`);
-    const phoneInput = document.querySelector(`#${key}-phone`);
-    if (countrySelect && phoneInput) {
-      setPhoneAndCountry(countrySelect, phoneInput, contact.phone || "");
-    }
+    renderContactEditors(key, normalizeContactEntries(organization.contacts?.[key]));
   }
-  document.querySelector("#page-link-preview").textContent =
-    `Public page: ${publicPageUrl(organization.slug)}`;
-  const qrLink = document.querySelector("#download-qr");
-  const qrImage = document.querySelector("#organization-qr");
-  if (organization.published) {
-    const qrUrl = `/api/organization-qr/${encodeURIComponent(organization.slug)}`;
-    qrLink.href = qrUrl;
-    qrLink.hidden = false;
-    qrImage.src = `${qrUrl}?inline=1`;
-    qrImage.hidden = false;
-  } else {
-    qrLink.hidden = true;
-    qrImage.hidden = true;
-    qrImage.removeAttribute("src");
-  }
+  const publicLink = publicPageUrl(organization.slug);
+  const pageLinkPreview = document.querySelector("#page-link-preview");
+  pageLinkPreview.href = publicLink;
+  pageLinkPreview.textContent = publicLink;
 }
 
 const COUNTRY_CONFIGS = {
@@ -1110,22 +1093,99 @@ function setPhoneAndCountry(countrySelect, phoneInput, rawPhone) {
 function readContactsFromForm() {
   const contacts = {};
   for (const key of ["security", "medical", "counselor"]) {
-    const label = document.querySelector(`#${key}-label`).value.trim();
-    const description = document.querySelector(`#${key}-description`).value.trim();
-    const countrySelect = document.querySelector(`#${key}-country`);
-    const phoneInput = document.querySelector(`#${key}-phone`);
-    const country = countrySelect ? countrySelect.value : "+91";
-    const rawNumber = phoneInput ? phoneInput.value.trim() : "";
-    const phone = formatAndValidatePhone(rawNumber, country, key);
-
-    contacts[key] = {
-      label,
-      phone,
-      description
-    };
+    const container = document.querySelector(`#${key}-contact-list`);
+    const entries = [...container.querySelectorAll("[data-contact-entry]")].map((entry) => {
+      const label = entry.querySelector('[data-contact-field="label"]').value.trim();
+      const description = entry.querySelector('[data-contact-field="description"]').value.trim();
+      const country = entry.querySelector('[data-contact-field="country"]').value;
+      const rawNumber = entry.querySelector('[data-contact-field="phone"]').value.trim();
+      return { label, phone: formatAndValidatePhone(rawNumber, country, key), description };
+    });
+    contacts[key] = entries.length === 1 ? entries[0] : entries;
   }
   return contacts;
 }
+
+function normalizeContactEntries(value) {
+  if (Array.isArray(value)) {
+    return value.length ? value : [{ label: "", phone: "", description: "" }];
+  }
+  return [value && typeof value === "object" ? value : { label: "", phone: "", description: "" }];
+}
+
+function renderContactEditors(key, contacts) {
+  const container = document.querySelector(`#${key}-contact-list`);
+  container.replaceChildren(...contacts.map((contact, index) => createContactEditor(key, contact, index)));
+}
+
+function createContactEditor(key, contact = {}, index = 0) {
+  const template = document.querySelector(`#${key}-contact-template`);
+  const entry = document.createElement("div");
+  entry.className = "contact-entry";
+  entry.dataset.contactEntry = key;
+
+  const header = document.createElement("div");
+  header.className = "contact-entry-heading";
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "button button-secondary contact-remove-button";
+  removeButton.dataset.removeContact = key;
+  removeButton.textContent = "−";
+  const heading = document.createElement("h3");
+  heading.className = "contact-entry-title";
+  heading.dataset.contactHeading = "";
+  header.append(removeButton, heading);
+  entry.append(header, document.importNode(template.content, true));
+
+  for (const field of ["label", "phone", "country", "description"]) {
+    const control = entry.querySelector(`#${key}-${field}`);
+    control.dataset.contactField = field;
+    const label = entry.querySelector(`label[for="${key}-${field}"]`);
+    if (label) label.htmlFor = `${key}-${field}-${index + 1}`;
+    control.id = `${key}-${field}-${index + 1}`;
+  }
+  entry.querySelector('[data-contact-field="label"]').value = contact.label || "";
+  entry.querySelector('[data-contact-field="description"]').value = contact.description || "";
+  const countrySelect = entry.querySelector('[data-contact-field="country"]');
+  const phoneInput = entry.querySelector('[data-contact-field="phone"]');
+  setPhoneAndCountry(countrySelect, phoneInput, contact.phone || "");
+  renumberContactEditor(entry, index, key);
+  return entry;
+}
+
+function renumberContactEditor(entry, index, key) {
+  entry.querySelector("[data-contact-heading]").textContent = `Contact ${index + 1}`;
+  entry.querySelector("[data-remove-contact]").setAttribute("aria-label", `Remove ${key} contact ${index + 1}`);
+  entry.querySelector('[data-contact-field="country"]').setAttribute("aria-label", `${key} contact ${index + 1} country code`);
+  for (const control of entry.querySelectorAll("[data-contact-field]")) {
+    const id = `${key}-${control.dataset.contactField}-${index + 1}`;
+    const previousId = control.id;
+    control.id = id;
+    const label = entry.querySelector(`label[for="${previousId}"]`);
+    if (label) label.htmlFor = id;
+  }
+}
+
+organizationForm.addEventListener("click", (event) => {
+  const addButton = event.target.closest("[data-add-contact]");
+  if (addButton) {
+    const key = addButton.dataset.addContact;
+    const container = document.querySelector(`#${key}-contact-list`);
+    container.append(createContactEditor(key, {}, container.children.length));
+    return;
+  }
+
+  const removeButton = event.target.closest("[data-remove-contact]");
+  if (!removeButton) return;
+  const key = removeButton.dataset.removeContact;
+  const container = document.querySelector(`#${key}-contact-list`);
+  removeButton.closest("[data-contact-entry]").remove();
+  if (container.children.length === 0) {
+    container.append(createContactEditor(key, {}, 0));
+    return;
+  }
+  [...container.children].forEach((entry, index) => renumberContactEditor(entry, index, key));
+});
 
 function emptyContacts() {
   return {
@@ -1194,43 +1254,48 @@ function slugify(value) {
 }
 
 function setStatus(message, kind = "success") {
-  const target = dashboard.hidden ? authStatus : status;
-  const other = dashboard.hidden ? status : authStatus;
+  const target = dashboard.hidden
+    ? authStatus
+    : !organizationForm.hidden && organizationActionStatus
+      ? organizationActionStatus
+      : status;
+  const otherStatuses = [status, authStatus, organizationActionStatus].filter((item) => item && item !== target);
   target.textContent = message;
-  authStatus.classList.toggle("is-error", target === authStatus && kind === "error");
-  other.textContent = "";
+  target.classList.toggle("is-error", kind === "error");
+  for (const other of otherStatuses) {
+    other.textContent = "";
+    other.classList.remove("is-error");
+  }
 }
 
 function initializePhoneInputs() {
-  for (const key of ["security", "medical", "counselor"]) {
-    const countrySelect = document.querySelector(`#${key}-country`);
-    const phoneInput = document.querySelector(`#${key}-phone`);
-    if (!countrySelect || !phoneInput) continue;
+  organizationForm.addEventListener("change", (event) => {
+    if (event.target.dataset.contactField !== "country") return;
+    const phoneInput = event.target.closest("[data-contact-entry]").querySelector('[data-contact-field="phone"]');
+    const config = COUNTRY_CONFIGS[event.target.value] || COUNTRY_CONFIGS.other;
+    phoneInput.placeholder = config.placeholder;
+  });
 
-    countrySelect.addEventListener("change", () => {
-      const config = COUNTRY_CONFIGS[countrySelect.value] || COUNTRY_CONFIGS["other"];
-      phoneInput.placeholder = config.placeholder;
-    });
-
-    phoneInput.addEventListener("input", () => {
-      const val = phoneInput.value.trim();
-      if (val.startsWith("+")) {
-        for (const prefix of ["+91", "+44", "+61", "+49"]) {
-          if (val.startsWith(prefix)) {
-            countrySelect.value = prefix;
-            phoneInput.value = val.slice(prefix.length).trim();
-            phoneInput.placeholder = (COUNTRY_CONFIGS[prefix] || COUNTRY_CONFIGS["other"]).placeholder;
-            return;
-          }
-        }
-        if (val.startsWith("+1")) {
-          countrySelect.value = "+1";
-          phoneInput.value = val.slice(2).trim();
-          phoneInput.placeholder = COUNTRY_CONFIGS["+1"].placeholder;
-        }
+  organizationForm.addEventListener("input", (event) => {
+    if (event.target.dataset.contactField !== "phone") return;
+    const phoneInput = event.target;
+    const countrySelect = phoneInput.closest("[data-contact-entry]").querySelector('[data-contact-field="country"]');
+    const value = phoneInput.value.trim();
+    if (!value.startsWith("+")) return;
+    for (const prefix of ["+91", "+44", "+61", "+49"]) {
+      if (value.startsWith(prefix)) {
+        countrySelect.value = prefix;
+        phoneInput.value = value.slice(prefix.length).trim();
+        phoneInput.placeholder = (COUNTRY_CONFIGS[prefix] || COUNTRY_CONFIGS.other).placeholder;
+        return;
       }
-    });
-  }
+    }
+    if (value.startsWith("+1")) {
+      countrySelect.value = "+1";
+      phoneInput.value = value.slice(2).trim();
+      phoneInput.placeholder = COUNTRY_CONFIGS["+1"].placeholder;
+    }
+  });
 }
 
 initializePhoneInputs();

@@ -19,7 +19,6 @@ IGotU is a shared static site deployed on Vercel. Firebase Authentication signs 
 | `FIREBASE_CLIENT_EMAIL` | Firebase service-account client email |
 | `FIREBASE_PRIVATE_KEY` | Firebase service-account private key |
 | `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth Web client ID used by Firebase Auth |
-| `PUBLIC_SITE_URL` | `https://igotu-web.vercel.app` |
 
 For `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`, open Firebase Console → **Project settings → Service accounts → Generate new private key**. Use the `client_email` and `private_key` values from the downloaded JSON for those two variables; use `igotu-f4f80` for `FIREBASE_PROJECT_ID`. Store the private key as-is (including its `BEGIN PRIVATE KEY` and `END PRIVATE KEY` lines); if the Vercel input requires a single line, use `\n` between lines. Never put this service-account key or the Atlas connection string in the repository or `firebase-config.js`.
 
@@ -31,7 +30,7 @@ For `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`, open Firebase Console �
 2. The popup must return a verified Google Workspace identity with a hosted-domain claim. Personal Gmail addresses and Google accounts not managed by a Workspace domain are rejected server-side. The admin may create pages only for the verified Workspace domain.
 3. The admin creates a named organization/location, selects it in **Choose your Organization**, and enters its address, website, and local security, medical, and counsellor contacts.
 4. The admin saves a private draft or publishes it directly. IGotU does not manually review or approve pages. The organization admin is responsible for accurate numbers and updates.
-5. After publishing, the dashboard provides a shareable page URL and a QR code. Updating contacts leaves that URL unchanged.
+5. After publishing, the dashboard provides a shareable page URL. Updating contacts leaves that URL unchanged.
 
 The public page URL uses a path, for example `https://igotu-web.vercel.app/support/cedar-apartments`. Each organization gets a unique page path. Organization-specific subdomains require a domain you control and wildcard DNS/domain configuration. Path-based pages work without buying a domain.
 
@@ -48,7 +47,7 @@ The public page URL uses a path, for example `https://igotu-web.vercel.app/suppo
 - MongoDB stores each organization under a unique slug. The record contains its Workspace domain, admin UIDs, public contact details, publication state, and a limited edit history.
 - Every admin API request includes a Firebase ID token and a Google ID token. The server verifies both tokens, checks that the Google identity is a Workspace account and matches the Firebase user, then checks organization ownership and domain before writes.
 - Public endpoints return only published organization names/types and their configured support contacts. Admin UIDs, Workspace domain, private address/website data, and audit history are not included in the public response.
-- Public contacts and page names are visible to anyone with the link or QR code. Organization admins self-publish and are responsible for verifying contact details and service availability.
+- Public contacts and page names are visible to anyone with the link. Organization admins self-publish and are responsible for verifying contact details and service availability.
 - A Google Workspace domain proves that the account belongs to that Workspace; it does **not** prove that IGotU independently verified the person’s authority to represent that particular location. Pages should be described as organization-managed, not independently verified.
 
 Additional organization admins/invitations, account recovery UX, abuse reporting, and rate limiting can be added as the service grows.
